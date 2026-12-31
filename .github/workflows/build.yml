@@ -1,0 +1,34 @@
+name: build-telegram-bot-api
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/build.yml'
+
+jobs:
+  build-telegram-bot-api:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Install build deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake g++ gperf libssl-dev zlib1g-dev git
+
+      - name: Build telegram-bot-api
+        run: |
+          git clone --depth 1 --recursive https://github.com/tdlib/telegram-bot-api.git /tmp/telegram-bot-api
+          cmake -S /tmp/telegram-bot-api -B /tmp/telegram-bot-api/build -DCMAKE_BUILD_TYPE=Release
+          cmake --build /tmp/telegram-bot-api/build -j"$(nproc)"
+
+      - name: Collect binary
+        run: |
+          mkdir -p dist
+          cp /tmp/telegram-bot-api/build/telegram-bot-api dist/telegram-bot-api
+          chmod 755 dist/telegram-bot-api
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: telegram-bot-api
+          path: dist/telegram-bot-api
